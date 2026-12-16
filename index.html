@@ -182,12 +182,14 @@
   .verb-chips { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:520px; margin:0 auto 28px; }
   .verb-chip { background:transparent; border:1px solid #333; color:#888; font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.15em; text-transform:uppercase; padding:10px 18px; border-radius:20px; cursor:pointer; transition:all 0.2s; }
   .verb-chip:hover { border-color:#555; color:#ccc; }
-  .verb-chip.active.chip-colere { background:var(--red); border-color:var(--red); color:#f5d0cc; }
-  .verb-chip.active.chip-peur { background:var(--a2); border-color:var(--a2); color:var(--a2-text); }
-  .verb-chip.active.chip-tristesse { background:#3d4550; border-color:#3d4550; color:#c8d2dc; }
-  .verb-chip.active.chip-joie { background:var(--gold); border-color:var(--gold); color:var(--ink); }
-  .verb-chip.active.chip-honte { background:#7a5c2e; border-color:#7a5c2e; color:#f0e0c0; }
-  .verb-chip.active.chip-desir { background:var(--a1); border-color:var(--a1); color:var(--a1-text); }
+  .verb-chip.active { background:var(--chip); border-color:var(--chip); color:var(--ink); }
+  .verb-chip .chip-sub { display:block; font-size:9px; letter-spacing:0.08em; text-transform:none; opacity:0.6; margin-top:3px; }
+  .verb-section-label { text-align:center; font-size:9px; letter-spacing:0.3em; text-transform:uppercase; color:#555; margin:0 auto 12px; }
+  .btn-random { display:block; margin:0 auto 32px; background:var(--gold); color:var(--ink); border:none; font-family:'DM Mono',monospace; font-size:12px; font-weight:500; letter-spacing:0.2em; text-transform:uppercase; padding:14px 40px; cursor:pointer; border-radius:2px; transition:all 0.2s; }
+  .btn-random:hover { background:var(--gold-light); transform:translateY(-1px); }
+  .verb-reveal .verb-sentence { font-family:'DM Serif Display',serif; font-size:clamp(24px,4.5vw,36px); color:var(--paper); text-align:center; line-height:1.3; }
+  .verb-reveal .verb-sentence em { font-style:italic; color:var(--gold); }
+  .verb-reveal .verb-goal { font-size:11px; color:#777; font-style:italic; text-align:center; }
 
   .verb-reveal { width:100%; max-width:520px; margin:0 auto; min-height:140px; border:1px solid #2a2a2a; border-radius:8px; background:#0f0f0f; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:30px; opacity:0; transform:scale(0.97); transition:opacity 0.25s, transform 0.25s; }
   .verb-reveal.visible { opacity:1; transform:scale(1); }
@@ -332,20 +334,19 @@
 <div class="app">
   <header>
     <h1>Verbes d'action</h1>
-    <p>Choisir un verbe qui joue l'émotion</p>
+    <p>Ce que je fais à l'autre, pas ce que je ressens</p>
   </header>
 
-  <div class="verb-chips" id="verbChips">
-    <button class="verb-chip chip-colere" data-emotion="colere" onclick="pickVerbEmotion('colere',this)">Colère</button>
-    <button class="verb-chip chip-peur" data-emotion="peur" onclick="pickVerbEmotion('peur',this)">Peur</button>
-    <button class="verb-chip chip-tristesse" data-emotion="tristesse" onclick="pickVerbEmotion('tristesse',this)">Tristesse</button>
-    <button class="verb-chip chip-joie" data-emotion="joie" onclick="pickVerbEmotion('joie',this)">Joie</button>
-    <button class="verb-chip chip-honte" data-emotion="honte" onclick="pickVerbEmotion('honte',this)">Honte</button>
-    <button class="verb-chip chip-desir" data-emotion="desir" onclick="pickVerbEmotion('desir',this)">Désir</button>
-  </div>
+  <button class="btn-random" onclick="pickRandomVerb()">🎲 Verbe au hasard</button>
+
+  <div class="verb-section-label">Je veux que l'autre...</div>
+  <div class="verb-chips" id="familyChips"></div>
+
+  <div class="verb-section-label">Le réal t'a demandé d'être...</div>
+  <div class="verb-chips" id="resultChips"></div>
 
   <div class="verb-reveal" id="verbReveal">
-    <div class="verb-placeholder" id="verbPlaceholder">Choisis une émotion ci-dessus</div>
+    <div class="verb-placeholder" id="verbPlaceholder">Tire un verbe ou choisis une famille</div>
   </div>
 
   <button class="btn-toggle-list" onclick="toggleFullList()">Voir ma liste de verbes</button>
@@ -600,66 +601,83 @@ function runSolo(){
 }
 
 /* ══ VERBES D'ACTION ══ */
-/* pools par émotion, extraits de la liste de référence de Nicolas (Judith Weston) */
-const VERBES = {
-  colere:["accuser","attaquer","défier","affronter","exiger","détruire","envahir","provoquer","rejeter","gronder","menacer","narguer","interroger","choquer","contrarier","chasser","commander","décharger","renvoyer","envier","exploser","attraper","attiser","bondir sur","molester","menotter","embêter","refuser","sceller","écarteler"],
-  peur:["supplier","vérifier","amadouer","défendre","s'échapper","se cacher","inspecter","prétexter","fouiller","protéger","questionner","reculer","scruter","prévenir","droguer","agripper","tester","rechercher","secourir"],
-  tristesse:["consoler","réconforter","se confesser","se débarrasser","avoir de la peine","s'apitoyer","materner","pleurer quelqu'un","capituler","épuiser","renoncer"],
-  joie:["amuser","applaudir","féliciter","distraire","étreindre","exagérer","inviter","libérer","jubiler","triompher","savourer","frimer","se pavaner","accueillir","se prélasser","plaisanter","sauter sur une occasion","cancaner","enseigner"],
-  honte:["s'excuser","tricher","avouer","feindre","se moquer","mépriser","ridiculiser","mentir","ignorer","huer"],
-  desir:["admirer","adorer","charmer","câliner","attirer","flatter","exhiber","draguer","impressionner","masser","reluquer","séduire","caresser","tenter","se vanter","tâtonner","s'huiler","se pomponner","allumer","se refaire une beauté"],
+/* Families by the effect sought on the other person (Weston: action verb = intention toward the partner).
+   Every verb must pass the test "Je vais ___ l'autre" (transitive, with a target). */
+const FAMILIES = {
+  attirer:  { label:"Attirer",  goal:"vienne vers moi",       color:"#b07cc6", verbs:["séduire","charmer","flatter","amadouer","taquiner","inviter","accueillir","attendrir","éblouir","amuser"] },
+  repousser:{ label:"Repousser",goal:"s'éloigne",              color:"#6f8aa8", verbs:["chasser","rejeter","snober","ignorer","renvoyer","congédier","décourager","refroidir","esquiver"] },
+  elever:   { label:"Élever",   goal:"se sente plus grand",    color:"#c9a84c", verbs:["encourager","féliciter","rassurer","consoler","réconforter","admirer","valoriser","apaiser","remercier"] },
+  ecraser:  { label:"Écraser",  goal:"se sente plus petit",    color:"#c0564a", verbs:["rabaisser","ridiculiser","humilier","mépriser","culpabiliser","réprimander","sermonner","narguer"] },
+  pousser:  { label:"Pousser",  goal:"agisse maintenant",      color:"#d08a3c", verbs:["presser","inciter","défier","provoquer","supplier","convaincre","motiver","bousculer","implorer"] },
+  sonder:   { label:"Sonder",   goal:"se dévoile",             color:"#4f9a7a", verbs:["interroger","tester","scruter","démasquer","piéger","accuser","cuisiner","confronter"] },
 };
 
-let curVerbEmotion=null, curVerbIdx=-1;
+/* Result directions a director might give, translated into playable verbs (Moss: translate the result into an intention). */
+const RESULTS = {
+  colere:   { label:"En colère", color:"#c0564a", verbs:["accuser","provoquer","défier","réprimander","rejeter","confronter"] },
+  triste:   { label:"Triste",    color:"#7891a8", verbs:["supplier","implorer","attendrir","culpabiliser","retenir"] },
+  peur:     { label:"Apeuré",    color:"#5b7fb0", verbs:["amadouer","apaiser","supplier","tester","esquiver"] },
+  joyeux:   { label:"Joyeux",    color:"#c9a84c", verbs:["féliciter","taquiner","amuser","éblouir","accueillir"] },
+  froid:    { label:"Froid",     color:"#8a8a8a", verbs:["ignorer","snober","congédier","refroidir","scruter"] },
+  desir:    { label:"Désirant",  color:"#b07cc6", verbs:["séduire","charmer","flatter","admirer","attirer"] },
+};
 
-function pickVerbEmotion(emotion, btn){
-  document.querySelectorAll('.verb-chip').forEach(c=>c.classList.remove('active'));
-  btn.classList.add('active');
-  curVerbEmotion=emotion;
-  curVerbIdx=-1;
+let curVerbSrc=null, curVerbKey=null, curVerbWord=null;
+
+function chipHTML(src,key,item,sub){
+  return `<button class="verb-chip" style="--chip:${item.color}" data-src="${src}" data-key="${key}" onclick="pickVerbGroup('${src}','${key}')">${item.label}${sub?`<span class="chip-sub">${sub}</span>`:''}</button>`;
+}
+
+function renderVerbChips(){
+  document.getElementById('familyChips').innerHTML=Object.entries(FAMILIES).map(([k,f])=>chipHTML('family',k,f,f.goal)).join('');
+  document.getElementById('resultChips').innerHTML=Object.entries(RESULTS).map(([k,r])=>chipHTML('result',k,r,null)).join('');
+}
+
+function setActiveChip(src,key){
+  document.querySelectorAll('.verb-chip').forEach(c=>c.classList.toggle('active',c.dataset.src===src&&c.dataset.key===key));
+}
+
+function pickVerbGroup(src,key){
+  curVerbSrc=src; curVerbKey=key; curVerbWord=null;
+  setActiveChip(src,key);
   showRandomVerb();
 }
 
+/* Random button: random family, then random verb inside it */
+function pickRandomVerb(){
+  const keys=Object.keys(FAMILIES);
+  let k;
+  do{ k=keys[Math.floor(Math.random()*keys.length)]; }while(keys.length>1 && curVerbSrc==='family' && k===curVerbKey);
+  pickVerbGroup('family',k);
+}
+
 function showRandomVerb(){
-  if(!curVerbEmotion)return;
-  const pool=VERBES[curVerbEmotion];
-  let i;
-  do{i=Math.floor(Math.random()*pool.length);}while(pool.length>1 && i===curVerbIdx);
-  curVerbIdx=i;
+  if(!curVerbSrc) return;
+  const group=(curVerbSrc==='family'?FAMILIES:RESULTS)[curVerbKey];
+  const pool=group.verbs;
+  let v;
+  do{ v=pool[Math.floor(Math.random()*pool.length)]; }while(pool.length>1 && v===curVerbWord);
+  curVerbWord=v;
+  const tag=curVerbSrc==='family'?`${group.label} · je veux que l'autre ${group.goal}`:`Le réal a dit « ${group.label.toLowerCase()} » · traduit en action`;
   const reveal=document.getElementById('verbReveal');
   reveal.classList.remove('visible');
   setTimeout(()=>{
-    reveal.innerHTML=`<div class="verb-emotion-tag">${curVerbEmotion}</div><div class="verb-word">${pool[i]}</div><button class="btn-reroll-verb" onclick="showRandomVerb()">↺ Autre verbe</button>`;
+    reveal.innerHTML=`<div class="verb-emotion-tag" style="color:${group.color}">${group.label}</div><div class="verb-sentence">Je vais <em>${v}</em> l'autre.</div><div class="verb-goal">${tag}</div><button class="btn-reroll-verb" onclick="showRandomVerb()">↺ Autre verbe</button>`;
     reveal.classList.add('visible');
   },150);
 }
 
-const EMOTION_META = {
-  colere:{label:"Colère",color:"var(--red)"},
-  peur:{label:"Peur",color:"var(--a2)"},
-  tristesse:{label:"Tristesse",color:"#7891a8"},
-  joie:{label:"Joie",color:"var(--gold)"},
-  honte:{label:"Honte",color:"#c99a5c"},
-  desir:{label:"Désir",color:"var(--a1)"},
-};
-
-/* phrases composées (verbe + complément) qu'on ne met pas en avant, contrairement aux verbes simples */
-const COMPOUND_VERBS = new Set(["bondir sur","avoir de la peine","pleurer quelqu'un","sauter sur une occasion","se refaire une beauté"]);
-
 function toggleFullList(){
   const el=document.getElementById('fullList');
   if(el.classList.contains('visible')){el.classList.remove('visible');return;}
-  el.innerHTML=Object.keys(VERBES).map(id=>{
-    const meta=EMOTION_META[id];
-    const verbs=[...VERBES[id]].sort((a,b)=>a.localeCompare(b,'fr'));
-    const tags=verbs.map(v=>{
-      if(COMPOUND_VERBS.has(v)) return `<span>${v}</span>`;
-      return `<span class="simple" style="color:${meta.color};border-color:${meta.color}">${v}</span>`;
-    }).join('');
-    return `<div class="full-list-group"><h3 style="color:${meta.color}">${meta.label}</h3><div class="verb-list-tags">${tags}</div></div>`;
+  el.innerHTML=Object.values(FAMILIES).map(f=>{
+    const tags=[...f.verbs].sort((a,b)=>a.localeCompare(b,'fr')).map(v=>`<span class="simple" style="color:${f.color};border-color:${f.color}">${v}</span>`).join('');
+    return `<div class="full-list-group"><h3 style="color:${f.color}">${f.label} <span style="font-size:13px;color:#666;font-style:italic">· je veux que l'autre ${f.goal}</span></h3><div class="verb-list-tags">${tags}</div></div>`;
   }).join('');
   el.classList.add('visible');
 }
+
+renderVerbChips();
 </script>
 </body>
 </html>
